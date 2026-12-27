@@ -1,0 +1,102 @@
+{
+  "name": "cievel-remote-gateway",
+  "version": "2.1.0",
+  "description": "Cievel Remote Gateway - Material Design 3 Multi-Provider Tunnel & UPnP Manager",
+  "author": "Cievel",
+  "license": "MIT",
+  "type": "module",
+  "main": "electron/main.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "start:web": "node server.js",
+    "dev": "node --watch server.js",
+    "mock": "node test/mock-igd.js",
+    "test": "node --test test/integration.test.js",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:linux": "electron-builder --linux deb AppImage --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.cievel.remote-gateway",
+    "productName": "Cievel Remote Gateway",
+    "copyright": "Copyright © 2026 Cievel",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "lib/**/*",
+      "public/**/*",
+      "build/**/*",
+      "server.js",
+      "package.json",
+      "!data/**/*",
+      "!test/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Cievel-Remote-Gateway-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Cievel Remote Gateway",
+      "language": "2052",
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Network",
+      "maintainer": "Cievel <dev@cievel.local>",
+      "synopsis": "Material Design 3 Multi-Provider Tunnel & UPnP Gateway Manager",
+      "description": "Manage UPnP IGD, SakuraFRP, Cloudflare Tunnel, and config-file tunnels (frp, ngrok, cloudflared) in groups with a Material Design 3 desktop interface.",
+      "artifactName": "Cievel-Remote-Gateway-${version}-${arch}.${ext}"
+    },
+    "deb": {
+      "priority": "optional",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
+    }
+  }
+}

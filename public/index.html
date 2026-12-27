@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f8f9ff" />
+    <title>Cievel Remote Gateway</title>
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="stylesheet" href="/css/m3-tokens.css" />
+    <link rel="stylesheet" href="/css/m3-components.css" />
+    <link rel="stylesheet" href="/css/app.css?v=2.1.0" />
+    <script>
+      try {
+        const saved = JSON.parse(localStorage.getItem('cievel-gateway-theme') || '{}');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const dark = saved.themeMode === 'dark' || (saved.themeMode !== 'light' && prefersDark);
+        if (dark) {
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.style.background = '#101418';
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <!-- Custom Frameless Material Design 3 Title Bar (Desktop Electron Mode) -->
+    <header class="win-titlebar hidden" id="win-titlebar">
+      <div class="win-titlebar-drag" id="win-titlebar-drag">
+        <img src="/icon.png" alt="" class="win-titlebar-icon" />
+        <span class="win-titlebar-name">Cievel Remote Gateway</span>
+        <span class="win-titlebar-pill tabular" id="win-titlebar-status"></span>
+      </div>
+      <div class="win-controls">
+        <button type="button" class="win-ctrl-btn" id="win-min-btn" aria-label="最小化"></button>
+        <button type="button" class="win-ctrl-btn" id="win-max-btn" aria-label="最大化"></button>
+        <button type="button" class="win-ctrl-btn win-ctrl-close" id="win-close-btn" aria-label="关闭"></button>
+      </div>
+    </header>
+
+    <div id="app" class="app-shell">
+      <nav class="nav-rail" aria-label="主导航">
+        <div class="rail-brand" data-nav="overview" title="Cievel Remote Gateway">
+          <img src="/icon.png" alt="Cievel Remote Gateway" />
+        </div>
+        <div class="rail-items" id="rail-items"></div>
+        <div class="rail-bottom">
+          <button class="m3-icon-btn m3-ripple-host" id="theme-toggle-btn" title="切换明暗主题" aria-label="切换明暗主题"></button>
+        </div>
+      </nav>
+
+      <div class="main-column">
+        <header class="top-bar" id="top-bar">
+          <div class="top-bar-title-wrap">
+            <div class="brand-wordmark">
+              <span>Cievel Remote Gateway</span>
+              <span class="brand-sub" id="topbar-subtitle">概览</span>
+            </div>
+          </div>
+          <div class="top-bar-actions">
+            <span class="m3-badge m3-badge-neutral" id="sse-status" title="实时事件连接状态">
+              <span class="sse-dot"></span>
+              <span id="sse-status-text">连接中</span>
+            </span>
+            <button class="m3-btn m3-btn-tonal m3-btn-sm m3-ripple-host" id="top-group-btn"></button>
+            <button class="m3-btn m3-btn-filled m3-btn-sm m3-ripple-host" id="top-new-btn"></button>
+          </div>
+        </header>
+
+        <div class="topbar-progress" id="topbar-progress"></div>
+
+        <main class="content-area" id="main-content">
+          <div class="empty-state">
+            <div class="m3-linear-progress indeterminate" style="max-width: 240px;">
+              <div class="m3-linear-progress-bar"></div>
+            </div>
+            <div class="m3-body-medium muted">正在加载 Cievel Remote Gateway…</div>
+          </div>
+        </main>
+      </div>
+
+      <nav class="bottom-nav" id="bottom-nav" aria-label="底部导航"></nav>
+
+      <button class="m3-fab m3-ripple-host" id="floating-fab" title="新建隧道 (Ctrl+N)"></button>
+    </div>
+
+    <div id="overlay-root"></div>
+    <div id="snackbar-host" class="m3-snackbar-host" aria-live="polite"></div>
+
+    <script type="module" src="/js/app.js?v=2.1.0"></script>
+  </body>
+</html>

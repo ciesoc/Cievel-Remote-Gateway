@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build & Release outputs
+dist/
+out/
+release/
+*.exe
+*.msi
+*.deb
+*.AppImage
+*.dmg
+*.zip
+
+# Runtime local data & secrets (never commit user tokens or configs!)
+data/*.json
+data/configs/*
+!data/.gitkeep
+
+# Logs & temp
+*.log
+*.tmp
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
