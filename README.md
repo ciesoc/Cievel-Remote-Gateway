@@ -6,7 +6,7 @@
 
 **基于 Electron + Material Design 3（OKLCH Dynamic Color）的多供应商内网穿透与网关管理器**
 
-![Version](https://img.shields.io/badge/version-2.2.0-0061A4?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.3.0-0061A4?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-146C2E?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-535F70?style=flat-square)
 ![UI](https://img.shields.io/badge/UI-Material%20Design%203-6750A4?style=flat-square)
@@ -18,6 +18,7 @@
 ## ✨ 核心特性
 
 - **Material Design 3 动态主题**：内置零依赖 OKLCH 色彩生成引擎，支持 **浅色 / 深色 / 跟随系统** 三态切换、8 组精选种子色与任意自定义色值，离线可用，无 CDN 依赖。
+- **多语言国际化（i18n）**：支持 **跟随系统 / 简体中文 / 繁體中文 / English / 日本語 / 한국어** 实时切换，覆盖前端界面、桌面托盘、系统通知以及后端日志与报错提示。
 - **自定义无边框桌面窗口**：覆写 Windows / Linux 原生标题栏（支持拖拽、双击最大化、最小化/还原/关闭），配色随主题实时联动。
 - **完整的桌面系统集成**：系统托盘、关闭窗口最小化到托盘、开机自动启动（Windows 启动项 / Linux XDG `.desktop`）、开机静默最小化、单实例锁、异常退出系统通知、启动自动恢复隧道组。
 - **隧道组（Tunnel Groups）编排**：支持创建/编辑/着色/折叠/删除隧道组，按组一键启动或停止整组隧道，并可标记随应用启动自动拉起。
@@ -138,7 +139,7 @@ $env:ELECTRON_BUILDER_BINARIES_MIRROR='https://npmmirror.com/mirrors/electron-bu
 
 ## 🤖 GitHub Actions 自动构建
 
-推送到 `main` / `master` 或创建 `v*` 标签（如 `v2.2.0`）时，[.github/workflows/build.yml](.github/workflows/build.yml) 会自动执行：
+推送到 `main` / `master` 或创建 `v*` 标签（如 `v2.3.0`）时，[.github/workflows/build.yml](.github/workflows/build.yml) 会自动执行：
 
 1. 在 `ubuntu-latest` 运行语法检查与 `npm test`；
 2. 在 `windows-latest` 构建 Windows NSIS 安装器；
