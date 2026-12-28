@@ -119,7 +119,7 @@ export function statusMeta(status) {
     case 'partial':
       return { label: '部分生效', badgeClass: 'm3-badge-warning' };
     case 'pending':
-      return { label: '等待网关', badgeClass: 'm3-badge-warning' };
+      return { label: '等待连接', badgeClass: 'm3-badge-warning' };
     case 'conflict':
       return { label: '端口冲突', badgeClass: 'm3-badge-error' };
     case 'error':

@@ -135,6 +135,7 @@ export async function startServer({
 
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : port;
+  manager.consolePort = actualPort;
   const url = `http://${host}:${actualPort}`;
   logger.success('system', `Cievel Remote Gateway 已启动，监听地址: ${url}`);
 

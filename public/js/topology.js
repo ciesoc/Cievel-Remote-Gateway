@@ -45,7 +45,8 @@ export function buildTopologyModel(state, { groupFilter = 'all' } = {}) {
     kind: 'provider',
     id: p.id,
     title: p.name,
-    sub: p.type === 'upnp' ? (state.activeGateway ? state.activeGateway.externalIp || state.activeGateway.host : '未连接网关') : p.type === 'sakurafrp' ? 'SakuraFRP' : 'Cloudflare',
+    sub: p.type === 'upnp' ? (state.activeGateway ? state.activeGateway.externalIp || state.activeGateway.host : '未连接网关')
+      : p.type === 'relay' ? p.config.host : p.type === 'sakurafrp' ? 'SakuraFRP' : 'Cloudflare',
     status: p.type === 'upnp' ? (state.activeGateway ? 'active' : 'pending') : p.activeCount > 0 ? 'active' : 'stopped',
     providerType: p.type,
     dashboardUrl: p.dashboardUrl || '',
@@ -116,7 +117,7 @@ export function buildTopologyModel(state, { groupFilter = 'all' } = {}) {
     kind: 'internet',
     id: 'internet',
     title: '公网 / 客户端',
-    sub: state.activeGateway?.externalIp || 'Internet',
+    sub: state.activeGateway?.wanStatus?.routable ? state.activeGateway.externalIp : 'Internet',
     status: tunnels.some((t) => t.runtime.status === 'active') ? 'active' : 'stopped',
     x: COL.internet - NW.internet / 2 + 20,
     y: canvasHeight / 2 - 34,

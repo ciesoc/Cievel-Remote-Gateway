@@ -118,6 +118,7 @@ function setupFramelessTitleBar() {
 }
 
 function providerBadge(tunnel) {
+  if (tunnel.providerType === 'relay') return `<span class="m3-badge m3-badge-secondary">${icon('hub', 12)}${esc(tunnel.providerName)} · 公网中转</span>`;
   if (tunnel.mode === 'config') {
     return `<span class="m3-badge m3-badge-tertiary">${icon('description', 12)}配置文件 · ${esc(tunnel.configEngine)}</span>`;
   }
@@ -128,8 +129,9 @@ function providerBadge(tunnel) {
 }
 
 function tunnelEndpointText(t) {
+  if (t.providerType === 'relay') return t.runtime.publicUrl || `未监听 :${t.externalPort}`;
   if (t.mode === 'provider' && t.providerType === 'upnp') {
-    return t.runtime.externalIp ? `${t.runtime.externalIp}:${t.externalPort}` : `:${t.externalPort}`;
+    return t.runtime.publicUrl || `路由器 :${t.externalPort}`;
   }
   if (t.runtime.publicUrl) return t.runtime.publicUrl;
   if (t.providerType === 'sakurafrp') return t.remoteAddress || `隧道 #${t.remoteTunnelId}`;
@@ -228,6 +230,9 @@ function renderOverviewView() {
       if (p.type === 'upnp') {
         cls = s.activeGateway ? 'm3-badge-success' : 'm3-badge-warning';
         label = s.activeGateway ? '已连接' : '待发现';
+      } else if (p.type === 'relay') {
+        cls = p.config.hasToken ? 'm3-badge-primary' : 'm3-badge-warning';
+        label = p.config.hasToken ? '公网中转' : '待填密钥';
       } else if (p.type === 'sakurafrp') {
         cls = p.config?.hasToken && p.binary?.found ? 'm3-badge-success' : 'm3-badge-neutral';
         label = p.config?.hasToken ? (p.binary?.found ? '已就绪' : '缺 frpc') : '待填 Token';
@@ -439,7 +444,7 @@ function renderGroupsView() {
                     </div>
                     <div class="rule-mapping-route mono">
                       <span class="proto-pill ${protoBadgeClass(t.protocol)}">${protoLabel(t.protocol)}</span>
-                      <button class="route-endpoint" data-copy="${esc(endpoint)}" title="点击复制入口地址">
+                      <button class="route-endpoint" data-copy="${esc(endpoint)}" title="点击复制入口地址" ${['relay', 'upnp'].includes(t.providerType) && !t.runtime.publicUrl ? 'disabled' : ''}>
                         <span>${esc(endpoint)}</span>
                         ${icon('copy', 13)}
                       </button>
@@ -447,6 +452,7 @@ function renderGroupsView() {
                       <span class="m3-body-small" style="font-weight: 600;">${esc(target)}</span>
                     </div>
                     ${t.runtime.error ? `<div class="rule-error-note">${esc(t.runtime.error)}</div>` : ''}
+                    ${t.runtime.warning ? `<div class="m3-body-small muted">${esc(t.runtime.warning)}</div>` : ''}
                     <div class="rule-card-meta">
                       ${providerBadge(t)}
                       <span class="m3-badge ${meta.badgeClass}"><span class="m3-badge-dot"></span>${meta.label}</span>
@@ -573,13 +579,15 @@ function renderProvidersView() {
     .map((p) => {
       const icClass = p.type === 'sakurafrp' ? 'sakura' : p.type === 'cloudflare' ? 'cloudflare' : '';
       const icName = p.type === 'upnp' ? 'router' : p.type === 'sakurafrp' ? 'hub' : 'cloud';
-      const typeLabel = p.type === 'upnp' ? 'UPnP（内置默认）' : p.type === 'sakurafrp' ? 'SakuraFRP' : 'Cloudflare Tunnel';
+      const typeLabel = p.type === 'upnp' ? 'UPnP（内置默认）' : s.providerTypes.find(type => type.type === p.type)?.label;
 
       let statusBadge = `<span class="m3-badge m3-badge-neutral">待配置</span>`;
       if (p.type === 'upnp') {
         statusBadge = s.activeGateway
           ? `<span class="m3-badge m3-badge-success"><span class="m3-badge-dot"></span>已连接 ${esc(s.activeGateway.host)}</span>`
           : `<span class="m3-badge m3-badge-warning"><span class="m3-badge-dot"></span>未发现网关</span>`;
+      } else if (p.type === 'relay') {
+        statusBadge = `<span class="m3-badge m3-badge-neutral">${p.config.hasToken ? '已配置' : '待填密钥'}</span>`;
       } else if (p.type === 'sakurafrp') {
         statusBadge = p.config?.hasToken
           ? p.binary?.found
@@ -593,7 +601,9 @@ function renderProvidersView() {
       }
 
       const panelBtn =
-        p.type === 'upnp'
+        p.type === 'relay'
+          ? `<button class="m3-btn m3-btn-filled m3-btn-sm" data-action="open-create-tunnel" data-provider="${esc(p.id)}">新建隧道</button>`
+          : p.type === 'upnp'
           ? `<button class="m3-btn m3-btn-filled m3-btn-sm" data-action="open-upnp-panel">${icon('router', 15)}<span>控制面板</span></button>`
           : `<button class="m3-btn m3-btn-filled m3-btn-sm" data-action="open-provider-dashboard" data-id="${esc(p.id)}" ${p.dashboardUrl ? '' : 'disabled'}>${icon('open_in_new', 15)}<span>控制面板</span></button>`;
 
@@ -613,7 +623,9 @@ function renderProvidersView() {
           <div class="m3-body-small muted" style="flex: 1;">${esc(p.description || '暂无备注描述')}</div>
 
           ${
-            p.type === 'cloudflare' || p.type === 'sakurafrp'
+            p.type === 'relay'
+              ? `<div class="m3-body-small mono muted">TLS · ${esc(p.config.host)}:${esc(p.config.port)}</div>`
+              : p.type === 'cloudflare' || p.type === 'sakurafrp'
               ? `<div class="m3-body-small mono muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(p.binary?.path || '')}">
                    可执行文件：${p.binary?.found ? esc(p.binary.path) : '未检测到'}
                  </div>`
@@ -637,7 +649,7 @@ function renderProvidersView() {
     <div class="section-header">
       <div class="stack-sm" style="gap: 2px;">
         <h1 class="m3-headline-medium" style="margin: 0;">供应商</h1>
-        <span class="m3-body-small muted">默认内置 UPnP；点击右上角可添加多个 SakuraFRP 或 Cloudflare Tunnel 供应商卡片。</span>
+        <span class="m3-body-small muted">没有公网 IPv4？可添加 Cievel 公网中转、SakuraFRP 或 Cloudflare Tunnel。</span>
       </div>
       <div class="row-center">
         <button class="m3-btn m3-btn-filled m3-btn-sm" data-action="open-add-provider">${icon('add', 17)}<span>添加供应商</span></button>
@@ -766,6 +778,7 @@ function renderUpnpControlPanel() {
           <div class="hero-actions" style="margin-top: 4px;">
             <button class="m3-btn m3-btn-filled m3-btn-sm" data-action="scan-gateways">${icon('radar', 17, s.scanning ? 'spin' : '')}<span>${s.scanning ? '扫描中…' : '重新扫描网关'}</span></button>
             <button class="m3-btn m3-btn-tonal m3-btn-sm" data-action="sync-gateway" ${gw ? '' : 'disabled'}>${icon('sync', 17)}<span>同步路由表</span></button>
+            ${!gw?.wanStatus?.routable ? '<button class="m3-btn m3-btn-tonal m3-btn-sm" data-action="add-relay">添加公网中转</button>' : ''}
           </div>
         </div>
         <div class="hero-side">
@@ -1031,12 +1044,12 @@ function openGroupDialog(group = null) {
   });
 }
 
-function openProviderDialog(provider = null) {
+function openProviderDialog(provider = null, initialType = 'sakurafrp') {
   const s = ui.state;
   const st = s.settings;
   const isEdit = Boolean(provider);
   const isUpnp = provider?.type === 'upnp';
-  let selType = provider?.type || 'sakurafrp';
+  let selType = provider?.type || initialType;
 
   const root = $('overlay-root');
   root.innerHTML = `
@@ -1088,6 +1101,19 @@ function openProviderDialog(provider = null) {
 
   const renderDynamic = async () => {
     const box = $('pf-dynamic');
+    if (selType === 'relay') {
+      const cfg = provider?.config || {};
+      box.innerHTML = `
+        <div class="m3-body-medium">先在有公网 IPv4 的服务器上运行本项目的 relay.js。本机通过 TLS 主动连出，访客直接连接服务器开放的端口。无需 UPnP 或额外客户端。</div>
+        <div class="form-row-2">
+          <div class="m3-field"><div class="m3-field-box"><label class="m3-field-label" for="pf-host">服务器域名 / IPv4 *</label><input id="pf-host" required class="m3-field-input mono" placeholder="relay.example.com" value="${esc(cfg.host || '')}" /></div></div>
+          <div class="m3-field"><div class="m3-field-box"><label class="m3-field-label" for="pf-port">TLS 控制端口 *</label><input id="pf-port" required type="number" min="1" max="65535" class="m3-field-input mono" value="${esc(cfg.port || 8443)}" /></div></div>
+        </div>
+        <div class="m3-field"><div class="m3-field-box"><label class="m3-field-label" for="pf-token">中转密钥</label><input id="pf-token" type="password" class="m3-field-input mono" ${cfg.hasToken ? '' : 'required'} placeholder="${cfg.hasToken ? '留空保留原密钥，换服务器时请重新输入' : '与 CIEVEL_RELAY_TOKEN 一致'}" /></div></div>
+        <div class="stack-sm"><label class="m3-label-medium" for="pf-ca">自签名证书或 CA（PEM，使用公共 CA 时留空）</label><textarea class="m3-field-textarea mono" rows="3" id="pf-ca" placeholder="只粘贴公开证书，请勿填写私钥">${esc(cfg.ca || '')}</textarea></div>
+      `;
+      return;
+    }
     if (selType === 'upnp') {
       const ifaceOpts = [
         `<option value="" ${!st.preferredInterface ? 'selected' : ''}>自动选择最佳局域网网卡 (${esc(s.preferredInterface?.address || '')})</option>`,
@@ -1212,6 +1238,16 @@ function openProviderDialog(provider = null) {
             cleanupOnExit: $('up-cleanup').checked,
           },
         });
+      } else if (selType === 'relay') {
+        const token = $('pf-token').value.trim();
+        const config = {
+          host: $('pf-host').value.trim(),
+          port: Number($('pf-port').value),
+          ca: $('pf-ca').value.trim(),
+          ...(token ? { token } : {}),
+        };
+        res = isEdit ? await api.updateProvider(provider.id, { name, description, config })
+          : await api.addProvider({ type: selType, name, description, config });
       } else {
         const tokenVal = $('pf-token').value.trim();
         const dashboardUrl = $('pf-dash').value.trim();
@@ -1288,14 +1324,14 @@ function generateConfigPreview(engine, meta) {
   return '';
 }
 
-function openTunnelDialog({ tunnel = null, groupId = '', preset = null } = {}) {
+function openTunnelDialog({ tunnel = null, groupId = '', preset = null, providerId = '' } = {}) {
   const s = ui.state;
   const preferredIp = s.preferredInterface?.address || '127.0.0.1';
   const defaultLease = s.settings.defaultLeaseDuration ?? 86400;
   const isEdit = Boolean(tunnel);
 
   let mode = tunnel?.mode || 'provider';
-  let selProviderId = tunnel?.providerId || s.providers[0]?.id || 'upnp';
+  let selProviderId = tunnel?.providerId || providerId || s.providers[0]?.id || 'upnp';
   if (!s.providers.some((p) => p.id === selProviderId)) selProviderId = s.providers[0]?.id || 'upnp';
   let selGroupId = tunnel?.groupId || groupId || s.groups[0]?.id || '';
   let selProtocol = preset?.protocol || tunnel?.protocol || 'TCP';
@@ -1331,7 +1367,7 @@ function openTunnelDialog({ tunnel = null, groupId = '', preset = null } = {}) {
             <div class="m3-field-box">
               <label class="m3-field-label" for="tf-provider">选择供应商</label>
               <select id="tf-provider" class="m3-field-select">
-                ${s.providers.map((p) => `<option value="${esc(p.id)}" ${p.id === selProviderId ? 'selected' : ''}>${esc(p.name)}（${p.type === 'upnp' ? 'UPnP' : p.type === 'sakurafrp' ? 'SakuraFRP' : 'Cloudflare Tunnel'}）</option>`).join('')}
+                ${s.providers.map((p) => `<option value="${esc(p.id)}" ${p.id === selProviderId ? 'selected' : ''}>${esc(p.name)}（${esc(s.providerTypes.find(type => type.type === p.type)?.label || 'UPnP')}）</option>`).join('')}
               </select>
             </div>
           </div>
@@ -1493,6 +1529,21 @@ function openTunnelDialog({ tunnel = null, groupId = '', preset = null } = {}) {
 
     // Provider mode — strictly tailored to selected provider instance!
     const provider = s.providers.find((p) => p.id === selProviderId) || s.providers[0];
+    if (provider.type === 'relay') {
+      if (!provider.supportedProtocols.includes(selProtocol)) selProtocol = 'TCP';
+      box.innerHTML = `
+        <div class="notice-banner warning">${icon('warning', 20)}<div>启动后，任何人都可以通过 ${esc(provider.config.host)} 的公网端口访问目标服务。请确认服务已开启必要的身份验证。</div></div>
+        <div class="form-row-2">
+          <div class="m3-field"><div class="m3-field-box"><label class="m3-field-label" for="tf-proto">转发协议</label><select id="tf-proto" class="m3-field-select">${provider.supportedProtocols.map(p => `<option value="${p}" ${p === selProtocol ? 'selected' : ''}>${protoLabel(p)}</option>`).join('')}</select></div></div>
+          <div class="m3-field"><div class="m3-field-box"><label class="m3-field-label" for="tf-ext-port">公网端口 *</label><input id="tf-ext-port" class="m3-field-input mono" type="number" required min="1" max="65535" value="${esc(preset?.externalPort || tunnel?.externalPort || '')}" /></div></div>
+        </div>
+        <div class="form-row-2">
+          <div class="m3-field"><div class="m3-field-box"><label class="m3-field-label" for="tf-client">目标 IPv4 *</label><input id="tf-client" class="m3-field-input mono" required value="${esc(tunnel?.internalClient || '127.0.0.1')}" /></div></div>
+          <div class="m3-field"><div class="m3-field-box"><label class="m3-field-label" for="tf-int-port">目标端口 *</label><input id="tf-int-port" class="m3-field-input mono" type="number" required min="1" max="65535" value="${esc(preset?.internalPort || tunnel?.internalPort || '')}" /></div></div>
+        </div>
+        <span class="m3-body-small muted">公网端口需在中转服务器的允许列表和防火墙中放行。转发到本机时可填 127.0.0.1。</span>`;
+      return;
+    }
     if (!provider) {
       box.innerHTML = `<div class="notice-banner warning">暂无可用供应商，请先前往「供应商」页面添加。</div>`;
       return;
@@ -1643,7 +1694,12 @@ function openTunnelDialog({ tunnel = null, groupId = '', preset = null } = {}) {
       const provider = s.providers.find((p) => p.id === selProviderId);
       payload.providerId = selProviderId;
       payload.protocol = selProtocol;
-      if (provider?.type === 'upnp') {
+      if (provider?.type === 'relay') {
+        payload.protocol = $('tf-proto').value;
+        payload.externalPort = Number($('tf-ext-port').value);
+        payload.internalPort = Number($('tf-int-port').value);
+        payload.internalClient = $('tf-client').value.trim();
+      } else if (provider?.type === 'upnp') {
         payload.externalPort = Number($('tf-ext-port').value);
         payload.internalPort = Number($('tf-int-port').value);
         payload.internalClient = $('tf-client').value.trim();
@@ -1686,6 +1742,7 @@ function openTunnelDetailSheet(tunnelId) {
   const meta = statusMeta(t.runtime.status);
   const endpoint = tunnelEndpointText(t);
   const isUpnp = t.mode === 'provider' && t.providerType === 'upnp';
+  const isRelay = t.providerType === 'relay';
   const fw = t.runtime.firewall;
   const procLogs = t.runtime.processLogs || [];
 
@@ -1701,7 +1758,7 @@ function openTunnelDetailSheet(tunnelId) {
         </div>
         <div class="m3-sheet-body">
           <div class="rule-mapping-route mono" style="justify-content:center;">
-            <button class="route-endpoint" data-sheet-copy="${esc(endpoint)}">${esc(endpoint)} ${icon('copy', 13)}</button>
+            <button class="route-endpoint" data-sheet-copy="${esc(endpoint)}" ${(isRelay || isUpnp) && !t.runtime.publicUrl ? 'disabled' : ''}>${esc(endpoint)} ${icon('copy', 13)}</button>
             <span class="muted">${icon('arrow_forward', 14)}</span>
             <span style="font-weight:600;">${esc(tunnelTargetText(t))}</span>
           </div>
@@ -1721,7 +1778,9 @@ function openTunnelDetailSheet(tunnelId) {
               <span class="kv-key">最近应用</span><span class="kv-val tabular">${formatDateTime(t.runtime.lastAppliedAt)}</span>
             </div>
           </div>
-          ${!isUpnp ? `<div class="settings-card" style="padding:16px;"><div class="row-between"><span class="m3-title-small">进程输出</span><button class="m3-btn m3-btn-text m3-btn-sm" id="sheet-refresh-logs">刷新</button></div><div class="proc-log-box" id="proc-log-box">${procLogs.length ? procLogs.map((l) => `<div class="${l.stream}">${esc(l.text)}</div>`).join('') : '<span class="muted">暂无输出</span>'}</div></div>` : ''}
+          ${t.runtime.warning ? `<div class="notice-banner warning">${esc(t.runtime.warning)}</div>` : ''}
+          ${isRelay ? '<div class="m3-body-small muted">运行中表示服务器已绑定公网端口。请从外网连接上方地址验证服务，重连记录见设置日志。</div>' : ''}
+          ${!isUpnp && !isRelay ? `<div class="settings-card" style="padding:16px;"><div class="row-between"><span class="m3-title-small">进程输出</span><button class="m3-btn m3-btn-text m3-btn-sm" id="sheet-refresh-logs">刷新</button></div><div class="proc-log-box" id="proc-log-box">${procLogs.length ? procLogs.map((l) => `<div class="${l.stream}">${esc(l.text)}</div>`).join('') : '<span class="muted">暂无输出</span>'}</div></div>` : ''}
           ${fw ? `<div class="settings-card" style="padding:16px;"><div class="row-between"><span class="m3-title-small">Windows 防火墙放行</span><button class="m3-btn m3-btn-text m3-btn-sm" data-sheet-copy="${esc(fw.netsh)}">${icon('copy', 14)}<span>复制</span></button></div><pre class="code-block">${esc(fw.netsh)}</pre></div>` : ''}
           <div class="row-between" style="margin-top:auto;">
             <button class="m3-btn m3-btn-danger-tonal m3-btn-sm" id="sheet-delete">${icon('delete', 16)}<span>删除</span></button>
@@ -1905,7 +1964,8 @@ async function handleAction(action, el) {
     }
     case 'start-group': { const res = await api.startGroup(el.dataset.id); ui.state = res.state; renderAll(); showSnackbar('已启动整组'); break; }
     case 'stop-group': { const res = await api.stopGroup(el.dataset.id); ui.state = res.state; renderAll(); showSnackbar('已停止整组'); break; }
-    case 'open-create-tunnel': openTunnelDialog({ groupId: el.dataset.group || '' }); break;
+    case 'open-create-tunnel': openTunnelDialog({ groupId: el.dataset.group || '', providerId: el.dataset.provider || '' }); break;
+    case 'add-relay': openProviderDialog(null, 'relay'); break;
     case 'edit-tunnel': { const t = ui.state.tunnels.find((x) => x.id === el.dataset.id); if (t) openTunnelDialog({ tunnel: t }); break; }
     case 'delete-tunnel': {
       const t = ui.state.tunnels.find((x) => x.id === el.dataset.id);
@@ -2059,6 +2119,10 @@ async function bootstrap() {
       if (!ui.themeAppliedOnce) updateTheme(nextState.settings);
       renderNav();
       if (!focusedInput && !hadModal) renderActiveView();
+      if (ui.detailTunnelId && $('sheet-scrim') &&
+          nextState.tunnels.some(t => t.id === ui.detailTunnelId && t.providerType === 'relay')) {
+        openTunnelDetailSheet(ui.detailTunnelId);
+      }
     },
     onTunnelLog: ({ tunnelId, item }) => {
       if (ui.detailTunnelId === tunnelId) {

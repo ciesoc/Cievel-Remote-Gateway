@@ -1,6 +1,6 @@
 {
   "name": "cievel-remote-gateway",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Cievel Remote Gateway - Material Design 3 Multi-Provider Tunnel & UPnP Manager",
   "author": "Cievel",
   "license": "MIT",
@@ -14,7 +14,8 @@
     "start:web": "node server.js",
     "dev": "node --watch server.js",
     "mock": "node test/mock-igd.js",
-    "test": "node --test test/integration.test.js",
+    "test": "node --test test/integration.test.js test/relay.test.js",
+    "relay": "node relay.js",
     "dist:win": "electron-builder --win nsis --x64",
     "dist:linux": "electron-builder --linux deb AppImage --x64"
   },
